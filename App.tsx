@@ -1,82 +1,47 @@
 import { StatusBar } from 'expo-status-bar';
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { StyleSheet, Text, View, TextInput, Button, FlatList, Alert } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import TodoRow from './components/TodoRow';
-
-interface TodoItem {
-  id: string;
-  text: string;
-  isDone: boolean;}
+import { useTodos } from './hooks/useTodos'; 
 
 export default function App() {
   const [task, setTask] = useState<string>('');
-  const [todos, setTodos] = useState<TodoItem[]>([]);
-  useEffect(() => {
-    loadTodos();
-  }, []);
+  const { todos, addTodo, toggleTodo, removeTodo } = useTodos();
 
-  const loadTodos = async () => {
-    try {
-      const jsonValue = await AsyncStorage.getItem('@todo_list');
-      if (jsonValue != null) {
-        setTodos(JSON.parse(jsonValue));
-      }
-    } catch (e) {
-      console.log("Virhe ladattaessa");
-    }
-  };
-
-  const saveTodos = async (newTodos: TodoItem[]) => {
-    try {
-      const jsonValue = JSON.stringify(newTodos);
-      await AsyncStorage.setItem('@todo_list', jsonValue);
-    } catch (e) {
-      console.log("Virhe tallennettaessa");
-    }
-  };
   const handleSave = () => {
-    if (task.trim() === '') return;
-
-    const newTodo: TodoItem = {
-      id: Date.now().toString(),
-      text: task,
-      isDone: false
-    };
-
-    const updatedTodos = [...todos, newTodo];
-    setTodos(updatedTodos);
-    saveTodos(updatedTodos);
+    if (task.trim() === '') {
+      Alert.alert("Error", "Task cannot be empty");
+      return;
+    }
+    addTodo(task);
     setTask(''); 
-  };
-
-  const toggleTodo = (id: string) => {
-    const updatedTodos = todos.map(todo => 
-      todo.id === id ? { ...todo, isDone: !todo.isDone } : todo
-    );
-    setTodos(updatedTodos);
-    saveTodos(updatedTodos);
   };
 
   return (
     <View style={styles.container}>
+      <StatusBar style="auto" />
       <Text style={styles.header}>Todo list</Text>
       
       <View style={styles.inputContainer}>
         <TextInput
           style={styles.input}
-          placeholder="Enter task"
+          placeholder="Add a new task"
           value={task}
           onChangeText={setTask}
         />
-        <Button title="Save" onPress={handleSave} />
+        <Button title="Add" onPress={handleSave} />
       </View>
 
       <FlatList
         data={todos}
         keyExtractor={item => item.id}
         renderItem={({ item }) => (
-          <TodoRow item={item} onToggle={toggleTodo} />
+          <TodoRow 
+            item={item} 
+            onToggle={toggleTodo} 
+            onRemove={removeTodo} 
+          />
         )}
       />
     </View>
